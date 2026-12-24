@@ -75,8 +75,8 @@ jobs:
 
           rm -rf /tmp/pkg
           install -d -o builder -g builder /tmp/pkg
-          cp PKGBUILD /tmp/pkg/PKGBUILD
-          chown builder:builder /tmp/pkg/PKGBUILD
+          cp PKGBUILD *.install /tmp/pkg/
+          chown builder:builder /tmp/pkg/PKGBUILD /tmp/pkg/*.install
 
           OLD_PKGVER=$(sed -n 's/^pkgver=//p' PKGBUILD | head -n1)
           OLD_PKGREL=$(sed -n 's/^pkgrel=//p' PKGBUILD | head -n1)
@@ -107,7 +107,7 @@ jobs:
           ( cd /tmp/pkg && sudo -H -u builder makepkg --syncdeps --install --noconfirm --cleanbuild )
           ( cd /tmp/pkg && sudo -H -u builder makepkg --printsrcinfo ) > /tmp/pkg/.SRCINFO
 
-          cp /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO .
+          cp /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO /tmp/pkg/*.install .
           mkdir -p .ci
           printf '%s\n' "$HYPRLAND_VERSION" > .ci/hyprland-version
 
@@ -122,7 +122,7 @@ jobs:
           git config --global --add safe.directory '*'
           git config user.name  "${{ secrets.AUR_USERNAME }}"
           git config user.email "${{ secrets.AUR_EMAIL }}"
-          git add PKGBUILD .SRCINFO .ci/hyprland-version
+          git add PKGBUILD .SRCINFO *.install .ci/hyprland-version
           if git diff --cached --quiet; then
             echo "GitHub metadata already up to date."
           else
@@ -149,9 +149,9 @@ jobs:
 
           rm -rf /tmp/aur
           git clone "ssh://aur@aur.archlinux.org/${AUR_PKG}.git" /tmp/aur
-          cp /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO /tmp/aur/
+          cp /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO /tmp/pkg/*.install /tmp/aur/
           cd /tmp/aur
-          git add PKGBUILD .SRCINFO
+          git add PKGBUILD .SRCINFO *.install
           if git diff --cached --quiet; then
             echo "No changes for AUR; skipping."
             exit 0
