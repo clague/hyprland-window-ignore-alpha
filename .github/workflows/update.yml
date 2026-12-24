@@ -6,7 +6,7 @@ on:
     paths: ['PKGBUILD', '.SRCINFO']
     tags: ['v*']
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -34,7 +34,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Resolve latest release tag
+      - name: Resolve latest plugin release tag
         id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,16 +45,29 @@ jobs:
             TAG=$(curl -sSL -H "Authorization: Bearer ${GH_TOKEN}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/tags?per_page=100" | jq -r '.[0].name // empty')
           fi
           if [ -z "$TAG" ]; then
-            echo "::error::Could not determine latest release tag"
+            echo "::error::Could not determine latest plugin tag"
             exit 1
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
+      - name: Detect Arch hyprland version
+        id: hypr
+        run: |
+          set -euo pipefail
+          VER=$(curl -fsSL "https://archlinux.org/packages/extra/x86_64/hyprland/json/" | jq -r '(.pkgver) + "-" + (.pkgrel|tostring)')
+          if [ -z "$VER" ] || [ "$VER" = "null-null" ]; then
+            echo "::error::Could not determine Arch hyprland version"
+            exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Arch hyprland: $VER"
+
       - name: Prepare buildable PKGBUILD and .SRCINFO
         id: pkg
         env:
           VERSION: ${{ steps.release.outputs.version }}
+          HYPRLAND_VERSION: ${{ steps.hypr.outputs.version }}
         run: |
           set -euo pipefail
           useradd -m builder || true
@@ -65,34 +78,55 @@ jobs:
           cp PKGBUILD /tmp/pkg/PKGBUILD
           chown builder:builder /tmp/pkg/PKGBUILD
 
-          # Update pkgver and checksum for the latest release tarball.
-          sed -i "s/^pkgver=.*/pkgver=${VERSION}/" /tmp/pkg/PKGBUILD
-          sed -i "s/^pkgrel=.*/pkgrel=1/"     /tmp/pkg/PKGBUILD
+          OLD_PKGVER=$(sed -n 's/^pkgver=//p' PKGBUILD | head -n1)
+          OLD_PKGREL=$(sed -n 's/^pkgrel=//p' PKGBUILD | head -n1)
+          OLD_HYPR=$(cat .ci/hyprland-version 2>/dev/null | tr -d '[:space:]' || true)
 
-          URL="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${VERSION}.tar.gz"
+          NEW_PKGVER="$VERSION"
+          NEW_PKGREL="$OLD_PKGREL"
+          REASON=""
+
+          if [ "$NEW_PKGVER" != "$OLD_PKGVER" ]; then
+            NEW_PKGREL=1
+            REASON="Update to v${NEW_PKGVER}"
+          elif [ -z "$OLD_HYPR" ]; then
+            REASON="Record hyprland ${HYPRLAND_VERSION}"
+          elif [ "$HYPRLAND_VERSION" != "$OLD_HYPR" ]; then
+            NEW_PKGREL=$((OLD_PKGREL + 1))
+            REASON="Rebuild for hyprland ${HYPRLAND_VERSION}"
+          fi
+
+          sed -i "s/^pkgver=.*/pkgver=${NEW_PKGVER}/" /tmp/pkg/PKGBUILD
+          sed -i "s/^pkgrel=.*/pkgrel=${NEW_PKGREL}/" /tmp/pkg/PKGBUILD
+
+          URL="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/v${NEW_PKGVER}.tar.gz"
           SHA=$(curl -fsSL "$URL" | sha256sum | cut -d' ' -f1)
-          echo "tarball sha256: $SHA"
           sed -i "s/^sha256sums=.*/sha256sums=('${SHA}')/" /tmp/pkg/PKGBUILD
 
-          # Build in a clean directory so this also validates the PKGBUILD.
+          # Build validation against the current Arch hyprland headers.
           ( cd /tmp/pkg && sudo -H -u builder makepkg --syncdeps --install --noconfirm --cleanbuild )
           ( cd /tmp/pkg && sudo -H -u builder makepkg --printsrcinfo ) > /tmp/pkg/.SRCINFO
 
-          # Publish updated metadata back into the GitHub checkout.
           cp /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO .
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+          mkdir -p .ci
+          printf '%s\n' "$HYPRLAND_VERSION" > .ci/hyprland-version
+
+          echo "reason=${REASON}" >> "$GITHUB_OUTPUT"
+          echo "pkgver=${NEW_PKGVER} pkgrel=${NEW_PKGREL} hyprland=${HYPRLAND_VERSION} reason=${REASON}"
 
       - name: Commit PKGBUILD/.SRCINFO to GitHub
+        env:
+          REASON: ${{ steps.pkg.outputs.reason }}
         run: |
           set -euo pipefail
           git config --global --add safe.directory '*'
           git config user.name  "${{ secrets.AUR_USERNAME }}"
           git config user.email "${{ secrets.AUR_EMAIL }}"
-          git add PKGBUILD .SRCINFO
+          git add PKGBUILD .SRCINFO .ci/hyprland-version
           if git diff --cached --quiet; then
             echo "GitHub metadata already up to date."
           else
-            git commit -m "Update to v${{ steps.release.outputs.version }}"
+            git commit -m "${REASON:-Sync package metadata}"
             git push origin HEAD
           fi
 
@@ -101,6 +135,7 @@ jobs:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           AUR_USERNAME: ${{ secrets.AUR_USERNAME }}
           AUR_EMAIL: ${{ secrets.AUR_EMAIL }}
+          REASON: ${{ steps.pkg.outputs.reason }}
         run: |
           set -euo pipefail
 
@@ -122,5 +157,5 @@ jobs:
             exit 0
           fi
           git -c user.name="${AUR_USERNAME}" -c user.email="${AUR_EMAIL}" \
-            commit -m "Update to v${{ steps.release.outputs.version }}"
+            commit -m "${REASON:-Update PKGBUILD}"
           git push origin "${AUR_BRANCH}"
