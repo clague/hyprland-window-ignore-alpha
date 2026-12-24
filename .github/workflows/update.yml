@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 env:
-  AUR_PKG: hyprland-window-ignore-alpha
+  AUR_PKG: hyprland-plugin-window-ignore-alpha
   AUR_BRANCH: master
 
 jobs:
