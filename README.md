@@ -1,6 +1,10 @@
 # hyprland-window-ignore-alpha
 
-[简体中文](README.zh-CN.md) | English
+<div align="center">
+
+**🌐 语言 / Language:** [简体中文](README.zh-CN.md) · [English](README.md)
+
+</div>
 
 A Hyprland plugin that adds the window-level `ignore_alpha` rule, mirroring the
 existing layer rule of the same name. Blur ignores pixels at or below the

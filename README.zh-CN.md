@@ -1,6 +1,10 @@
 # hyprland-window-ignore-alpha
 
-[English](README.md) | 简体中文
+<div align="center">
+
+**🌐 语言 / Language:** [简体中文](README.zh-CN.md) · [English](README.md)
+
+</div>
 
 一个为 Hyprland 增加**窗口级 `ignore_alpha` 规则**的插件，语义与已有的 layer rule
 `ignore_alpha` 一致：模糊会忽略 alpha 小于等于阈值的像素；使用该规则的窗口在关闭
