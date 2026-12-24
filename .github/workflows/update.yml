@@ -30,7 +30,7 @@ jobs:
         run: pacman -Syu --noconfirm --needed git curl jq openssh sudo pacman-contrib
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
