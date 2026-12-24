@@ -6,6 +6,18 @@ threshold, and the window fadeout pre-blur is skipped for windows using it.
 
 Requires Hyprland 0.57.2 (plugin API / internal ABI must match the running Hyprland).
 
+## Install with hyprpm
+
+```sh
+hyprpm add https://github.com/clague/hyprland-window-ignore-alpha
+hyprpm enable window-ignore-alpha
+hyprpm reload
+```
+
+`hyprpm add` clones the repo and builds `window-ignore-alpha.so` against the
+currently installed Hyprland headers. Re-run `hyprpm update` after a Hyprland
+upgrade (or after the plugin is updated) to rebuild it.
+
 ## Usage
 
 Load the plugin in the Hyprland Lua config (before the rules that use it):

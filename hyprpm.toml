@@ -1,0 +1,10 @@
+[repository]
+name = "hyprland-window-ignore-alpha"
+authors = ["clague"]
+
+[window-ignore-alpha]
+description = "Adds a window-level ignore_alpha rule for blur"
+authors = ["clague"]
+output = "window-ignore-alpha.so"
+since_hyprland = 0
+build = ["g++ -std=c++23 -O2 -shared -fPIC main.cpp -o window-ignore-alpha.so $(pkg-config --cflags --libs hyprland)"]
