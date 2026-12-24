@@ -1,5 +1,7 @@
 # hyprland-window-ignore-alpha
 
+[简体中文](README.zh-CN.md) | English
+
 A Hyprland plugin that adds the window-level `ignore_alpha` rule, mirroring the
 existing layer rule of the same name. Blur ignores pixels at or below the
 configured alpha threshold, and the window fadeout pre-blur is skipped for
