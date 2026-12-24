@@ -12,7 +12,7 @@ makedepends=('git' 'pkgconf')
 provides=('hyprland-window-ignore-alpha-git')
 conflicts=('hyprland-window-ignore-alpha-git')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/clague/hyprland-window-ignore-alpha/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('18b4dfbe5d2855a5b4954056fc4b85e38ed33054c04e5792aac88150ca1635f5')
 
 build() {
     cd "$pkgname-$pkgver"
