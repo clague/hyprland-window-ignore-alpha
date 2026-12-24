@@ -1,0 +1,4 @@
+*.so
+*.pkg.tar*
+src/
+pkg/
