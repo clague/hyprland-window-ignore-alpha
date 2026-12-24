@@ -38,7 +38,7 @@ jobs:
         id: release
         run: |
           set -euo pipefail
-          TAG=$(curl -fsSL "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest" | jq -r '.tag_name // empty')
+          TAG=$(curl -fsSL "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' || true)
           if [ -z "$TAG" ]; then
             TAG=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | sort -V | tail -n1)
           fi
